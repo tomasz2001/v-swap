@@ -1,0 +1,23 @@
+persistent actor {
+  var run = False; // run swap pool 
+  var fee = 0,02; // fee %2
+
+  type cube = {
+    stake_a : Nat;
+    stake_b : Nat;
+    change_value : Int;
+    swap_value : Int;
+    swap_fee : Int;
+  }; // mini swap pool 
+  var change_box : [cube] = [];
+  var Aout : Nat = 0; // all done swap.s to thist tranzaction number on token A
+  var Bout : Nat = 0; // all done swap.s to thist tranzaction number on token B
+  var Afine = [Nat] = []; // done swap.s list transaction on token A
+  var Bfine = [Nat] = []; // done swap.s list transaction on token B
+  public query func vswap_check(target : Bool, value : Nat) : async (Text) {
+    return "test";
+  }; // check swap pool information 
+  public query func vswap_fee() : async (Int) {
+    return fee;
+  };
+};
