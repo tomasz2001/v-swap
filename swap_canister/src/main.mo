@@ -1,7 +1,16 @@
+import Principal "mo:core/Principal";
+import Nat "mo:core/Nat";
+import Nat64 "mo:core/Nat64";
+import Int "mo:core/Int";
+import Time "mo:core/Time";
+import Runtime "mo:core/Runtime";
+
+
 persistent actor {
   var run = False; // run swap pool 
   var fee = 0,02; // fee %2
-
+  var ignore_wallet = Principal.fromText("aaaaa-aa"); // ignore wallet for swap pool
+  
   type cube = {
     stake_a : Nat;
     stake_b : Nat;
