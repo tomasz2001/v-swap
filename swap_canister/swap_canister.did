@@ -89,6 +89,7 @@ type cube = record {
 
 service : {
   vswap_check : () -> (vec cube) query;
-  vswap_testA : () -> (GetTransactionsResponse);
-  vswap_testB : () -> (GetTransactionsResponse);
+  vswap_testA : (nat) -> (GetTransactionsResponse);
+  vswap_testB : (nat) -> (GetTransactionsResponse);
+  vswap_swap : (nat, text) -> (text);
 };

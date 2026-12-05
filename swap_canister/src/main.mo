@@ -4,6 +4,7 @@ import Nat64 "mo:core/Nat64";
 import Int "mo:core/Int";
 import Time "mo:core/Time";
 import Runtime "mo:core/Runtime";
+import Map "mo:core/Map";
 
 import Ck "ckusdcqckusdt";
 
@@ -24,18 +25,38 @@ persistent actor {
     change_value = 1;
     swap_fee = 1;
   }]; // swap pool mempool
-  var Aout : Nat = 0; // all done swap.s to thist tranzaction number on token A
-  var Bout : Nat = 0; // all done swap.s to thist tranzaction number on token B
-  var Afine : [Nat] = []; // done swap.s list transaction on token A
-  var Bfine : [Nat] = []; // done swap.s list transaction on token B
-
+  var noteA = Map.empty<Nat, Text>();
+  var noteB = Map.empty<Nat, Text>();
   public query func vswap_check() : async ([cube]) {
     return change_box; 
   };
-  public func vswap_testA() : async Ck.GetTransactionsResponse {
-    await Ck.getTransactions(#ckUSDC, 0, 5);
+  public func vswap_testA(start : Nat) : async Ck.GetTransactionsResponse {
+    let txA = await Ck.getTransactions(#ckUSDC, start, 1);
   }; 
-  public func vswap_testB() : async Ck.GetTransactionsResponse {
-    await Ck.getTransactions(#ckUSDT, 0, 5);
-  }; 
+  public func vswap_testB(start : Nat) : async Ck.GetTransactionsResponse {
+    let txB = await Ck.getTransactions(#ckUSDT, start, 1);
+  };
+  public func vswap_swap(start : Nat, get : Text) : async Text {
+    if (run == true){
+      return "swap is bizzy now, please wait for a while";
+    };
+    run := true; // start
+    if (get == "ckUSDC"){
+      let check = Map.get(noteA, Nat.compare, start) else {
+        let txA = await Ck.getTransactions(#ckUSDC, start, 1);
+        
+      };
+    };
+    if (get == "ckUSDT"){
+      let check = Map.get(noteB, Nat.compare, start) else {
+        let txB = await Ck.getTransactions(#ckUSDT, start, 1);
+      };
+    }else{
+      run := false; // end 
+      return "sing ckUSDC or ckUSDT for swap";
+    };
+    run := false; // end 
+    return "swap is done";
+    
+  };
 };

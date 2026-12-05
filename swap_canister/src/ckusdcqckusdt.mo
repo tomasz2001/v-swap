@@ -196,16 +196,18 @@ module {
   /// Wysyła tokeny z domyślnego konta kanistra wywołującego
   public func sendTokens(token : Token, to : Principal, amount : Tokens) : async BlockIndex {
     let ledger = getLedger(token);
-    let fee = await ledger.icrc1_fee();
+    let fee : Nat = await ledger.icrc1_fee();
     let now = Nat64.fromNat(Int.abs(Time.now()));
 
+    let netAmount : Nat = amount - fee;
+
     let result = await ledger.icrc1_transfer({
-      from_subaccount = null;
-      to = { owner = to; subaccount = null };
-      amount = amount;
-      fee = ?fee;
-      memo = null;
-      created_at_time = ?now;
+        from_subaccount = null;
+        to = { owner = to; subaccount = null };
+        amount = netAmount;
+        fee = ?fee;
+        memo = null;
+        created_at_time = ?now;
     });
 
     switch (result) {
