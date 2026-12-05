@@ -15,10 +15,15 @@ persistent actor {
   type cube = {
     stake_a : Nat; // swap token_a ready on this mempool
     stake_b : Nat; // swap token_b ready on this mempool
-    change_value : Int; // way 1 a == b
-    swap_fee : Int; // swap fee
+    change_value : Nat; // way 1 a == b
+    swap_fee : Nat; // swap fee
   }; // mini swap pool 
-  var change_box : [cube] = [];
+  var change_box : [cube] = [{
+    stake_a = 10;
+    stake_b = 10;
+    change_value = 1;
+    swap_fee = 1;
+  }]; // swap pool mempool
   var Aout : Nat = 0; // all done swap.s to thist tranzaction number on token A
   var Bout : Nat = 0; // all done swap.s to thist tranzaction number on token B
   var Afine : [Nat] = []; // done swap.s list transaction on token A
@@ -27,7 +32,10 @@ persistent actor {
   public query func vswap_check() : async ([cube]) {
     return change_box; 
   };
-  public func vswap_test1() : async Ck.GetTransactionsResponse {
+  public func vswap_testA() : async Ck.GetTransactionsResponse {
     await Ck.getTransactions(#ckUSDC, 0, 5);
+  }; 
+  public func vswap_testB() : async Ck.GetTransactionsResponse {
+    await Ck.getTransactions(#ckUSDT, 0, 5);
   }; 
 };
