@@ -2,7 +2,10 @@
 moc = "1.14.0"
 
 [moc]
-args = ["--default-persistent-actors"]
+args = [ "--default-persistent-actors" ]
 
 [canisters]
 swap_canister = "src/main.mo"
+
+[dependencies]
+core = "2.7.2"
