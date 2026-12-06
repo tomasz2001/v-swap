@@ -25,8 +25,10 @@ persistent actor {
     change_value = 1;
     swap_fee = 1;
   }]; // swap pool mempool
-  var noteA = Map.empty<Nat, Text>();
-  var noteB = Map.empty<Nat, Text>();
+  var ig_line_a = 200; // no included blocks A
+  var ig_line_b = 300; // no included blocks B
+  var noteA = Map.empty<Nat, Text>(); // tranzacion notes A
+  var noteB = Map.empty<Nat, Text>(); // tranzacion notes B
   public query func vswap_check() : async ([cube]) {
     return change_box; 
   };
@@ -50,6 +52,7 @@ persistent actor {
     if (get == "ckUSDT"){
       let check = Map.get(noteB, Nat.compare, start) else {
         let txB = await Ck.getTransactions(#ckUSDT, start, 1);
+
       };
     }else{
       run := false; // end 
