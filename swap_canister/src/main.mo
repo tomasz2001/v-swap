@@ -5,11 +5,12 @@ import Int "mo:core/Int";
 import Time "mo:core/Time";
 import Runtime "mo:core/Runtime";
 import Map "mo:core/Map";
+import Array "mo:core/Array";
 
 import Ck "ckusdcqckusdt";
 
 persistent actor {
-
+  var service_mode = false; // service mode for swap pool
   var run = false; // run swap pool 
   var ignore_wallet = Principal.fromText("aaaaa-aa"); // ignore wallet for swap pool
 
@@ -19,44 +20,127 @@ persistent actor {
     change_value : Nat; // way 1 a == b
     swap_fee : Nat; // swap fee
   }; // mini swap pool 
-  var change_box : [cube] = [{
-    stake_a = 10;
-    stake_b = 10;
-    change_value = 1;
+  var change_box : [var cube] = [var {
+    stake_a = 1_000_000;
+    stake_b = 1_000_000;
+    change_value = 100;
     swap_fee = 1;
   }]; // swap pool mempool
-  var ig_line_a = 200; // no included blocks A
-  var ig_line_b = 300; // no included blocks B
+  var ig_line_a : Nat = 200; // no included blocks A
+  var ig_line_b : Nat = 300; // no included blocks B
   var noteA = Map.empty<Nat, Text>(); // tranzacion notes A
   var noteB = Map.empty<Nat, Text>(); // tranzacion notes B
   public query func vswap_check() : async ([cube]) {
-    return change_box; 
+    Array.fromVarArray(change_box);
   };
   public func vswap_testA(start : Nat) : async Ck.GetTransactionsResponse {
     let txA = await Ck.getTransactions(#ckUSDC, start, 1);
+
   }; 
   public func vswap_testB(start : Nat) : async Ck.GetTransactionsResponse {
     let txB = await Ck.getTransactions(#ckUSDT, start, 1);
   };
-  public func vswap_swap(start : Nat, get : Text) : async Text {
+  public func vswap_swap(start : Nat, target : Text) : async Text {
     if (run == true){
       return "swap is bizzy now, please wait for a while";
     };
+    if (target != "ckUSDC" and target != "ckUSDT") {
+      return "sign ckUSDC or ckUSDT for swap";
+    };
     run := true; // start
-    if (get == "ckUSDC"){
-      let check = Map.get(noteA, Nat.compare, start) else {
+
+    if (target == "ckUSDC"){
+      let ?check = Map.get(noteA, Nat.compare, start) else {
+        if(start < ig_line_a){return"for old pay";};
         let txA = await Ck.getTransactions(#ckUSDC, start, 1);
-        
+        let infoT = Ck.extractFirstTransactionInfo(txA);
+        if (infoT.kind == "transfer" and infoT.from != ignore_wallet and infoT.to == Principal.fromText("ghdhn-riaaa-aaaaa-qh26a-cai") and infoT.amount > 0){
+          let fund = infoT.amount * change_box[0].change_value / 100;
+          if (fund <= change_box[0].stake_b){
+            let fee = fund * change_box[0].swap_fee / 100;
+            let toswap = fund - fee;
+            try {
+              let blockIndex = await Ck.sendTokens(#ckUSDT, infoT.from, toswap);
+              let updated : cube = {
+                stake_a = change_box[0].stake_a + infoT.amount;
+                stake_b = change_box[0].stake_b - fund;
+                change_value = change_box[0].change_value;
+                swap_fee = change_box[0].swap_fee;
+              };
+              change_box[0] := updated;
+              Map.add(noteA, start, "done");
+              run := false; // end
+              return "you swap " # Nat.toText(infoT.amount) # " ckUSDC to " # Nat.toText(toswap) # " ckUSDT is done";
+            } catch (e) {
+              run := false; // end
+              return ("SWAP ERROR: plesse try again later, or contact support or start crying on icp forum");
+            };
+          }else{
+            try {
+              let blockIndex = await Ck.sendTokens(#ckUSDC, infoT.from, infoT.amount);
+              Map.add(noteA, start, "refund");
+              return "not enough fund in swap pool start refund";
+              } catch (e) {
+                run := false; // end
+                return ("REFUND ERROR: plesse try again later, or contact support or start crying on icp forum");
+              };
+          };
+        }else{
+          return "nice joke bro";
+        };
+        return "im dont know";
       };
     };
-    if (get == "ckUSDT"){
+    if (target == "ckUSDT"){
       let check = Map.get(noteB, Nat.compare, start) else {
-        let txB = await Ck.getTransactions(#ckUSDT, start, 1);
-
+        if(start < ig_line_b){return"for old pay";};
+        let txB = await Ck.getTransactions(#ckUSDC, start, 1);
+        let infoT = Ck.extractFirstTransactionInfo(txB);
+        if (infoT.kind == "transfer" and infoT.from != ignore_wallet and infoT.to == Principal.fromText("ghdhn-riaaa-aaaaa-qh26a-cai") and infoT.amount > 0){
+          var fund = infoT.amount * change_box[0].change_value / 100;
+          if (change_box[0].change_value > 100){
+            let ca = change_box[0].change_value - 100;
+            let cb = 100 - ca;
+            fund := infoT.amount * cb / 100;
+          }else if(change_box[0].change_value < 100){
+            let ca = 100 - change_box[0].change_value;
+            let cb = 100 + ca;
+            fund := infoT.amount * cb / 100;
+          };
+          if (fund <= change_box[0].stake_a){
+            let fee = fund * change_box[0].swap_fee / 100;
+            let toswap = fund - fee;
+            try {
+              let blockIndex = await Ck.sendTokens(#ckUSDC, infoT.from, toswap);
+              let updated : cube = {
+                stake_b = change_box[0].stake_b + infoT.amount;
+                stake_a = change_box[0].stake_a - fund;
+                change_value = change_box[0].change_value;
+                swap_fee = change_box[0].swap_fee;
+              };
+              change_box[0] := updated;
+              Map.add(noteA, start, "done");
+              run := false; // end
+              return "you swap " # Nat.toText(infoT.amount) # " ckUSDT to " # Nat.toText(toswap) # " ckUSDC is done";
+            } catch (e) {
+              run := false; // end
+              return ("SWAP ERROR: plesse try again later, or contact support or start crying on icp forum");
+            };
+          }else{
+            try {
+              let blockIndex = await Ck.sendTokens(#ckUSDT, infoT.from, infoT.amount);
+              Map.add(noteA, start, "refund");
+              return "not enough fund in swap pool start refund";
+              } catch (e) {
+                run := false; // end
+                return ("REFUND ERROR: plesse try again later, or contact support or start crying on icp forum");
+              };
+          };
+        }else{
+          return "nice joke bro";
+        };
+        return "im dont know";
       };
-    }else{
-      run := false; // end 
-      return "sing ckUSDC or ckUSDT for swap";
     };
     run := false; // end 
     return "swap is done";

@@ -32,7 +32,12 @@ module {
     memo : ?Blob;
     created_at_time : ?Timestamp;
   };
-
+  public type TransactionInfo = {
+    kind : Text;
+    from : Principal;
+    to : Principal;
+    amount : Nat;
+  };
   public type TransferError = {
     #BadFee : { expected_fee : Tokens };
     #BadBurn : { min_burn_amount : Tokens };
@@ -259,5 +264,72 @@ module {
     await ledger.icrc106_get_index_principal();
   };
 
+  
+ public func extractFirstTransactionInfo(response : GetTransactionsResponse) : TransactionInfo {
+  let emptyPrincipal = Principal.fromText("aaaaa-aa");
+  let emptyInfo : TransactionInfo = {
+    kind = "";
+    from = emptyPrincipal;
+    to = emptyPrincipal;
+    amount = 0;
+  };
+
+  if (response.transactions.size() == 0) {
+    return emptyInfo;
+  };
+
+  let tx = response.transactions[0];
+
+  switch (tx.kind) {
+    case ("transfer") {
+      switch (tx.transfer) {
+        case (?t) {
+          {
+            kind = tx.kind;
+            from = t.from.owner;
+            to = t.to.owner;
+            amount = t.amount;
+          };
+        };
+        case null {
+          { kind = tx.kind; from = emptyPrincipal; to = emptyPrincipal; amount = 0 };
+        };
+      };
+    };
+    case ("mint") {
+      switch (tx.mint) {
+        case (?m) {
+          {
+            kind = tx.kind;
+            from = emptyPrincipal;
+            to = m.to.owner;
+            amount = m.amount;
+          };
+        };
+        case null {
+          { kind = tx.kind; from = emptyPrincipal; to = emptyPrincipal; amount = 0 };
+        };
+      };
+    };
+    case ("burn") {
+      switch (tx.burn) {
+        case (?b) {
+          {
+            kind = tx.kind;
+            from = b.from.owner;
+            to = emptyPrincipal;
+            amount = b.amount;
+          };
+        };
+        case null {
+          { kind = tx.kind; from = emptyPrincipal; to = emptyPrincipal; amount = 0 };
+        };
+      };
+    };
+    case (_) {
+      { kind = tx.kind; from = emptyPrincipal; to = emptyPrincipal; amount = 0 };
+    };
+  };
+};
 };
 
