@@ -79,6 +79,7 @@ persistent actor {
             try {
               let blockIndex = await Ck.sendTokens(#ckUSDC, infoT.from, infoT.amount);
               Map.add(noteA, start, "refund");
+              run := false;
               return "not enough fund in swap pool start refund";
               } catch (e) {
                 run := false; // end
