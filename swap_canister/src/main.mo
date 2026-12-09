@@ -13,6 +13,7 @@ persistent actor {
   var service_mode = true; // service mode for swap pool
   var run = false; // run swap pool 
   var ignore_wallet = Principal.fromText("aaaaa-aa"); // ignore wallet for swap pool
+  var swapq = 100; // swap procent 100% 
 
   type cube = {
     stake_a : Nat; // swap token_a ready on this mempool
@@ -55,9 +56,9 @@ persistent actor {
         let txA = await Ck.getTransactions(#ckUSDC, start, 1);
         let infoT = Ck.extractFirstTransactionInfo(txA);
         if (infoT.kind == "transfer" and infoT.from != ignore_wallet and infoT.to == Principal.fromText("ghdhn-riaaa-aaaaa-qh26a-cai") and infoT.amount > 0){
-          let fund = infoT.amount * change_box[0].change_value / 100;
+          let fund = infoT.amount * change_box[0].change_value / swapq;
           if (fund <= change_box[0].stake_b){
-            let fee = fund * change_box[0].swap_fee / 100;
+            let fee = fund * change_box[0].swap_fee / swapq;
             let toswap = fund - fee;
             try {
               let blockIndex = await Ck.sendTokens(#ckUSDT, infoT.from, toswap);
@@ -101,18 +102,18 @@ persistent actor {
         let txB = await Ck.getTransactions(#ckUSDT, start, 1);
         let infoT = Ck.extractFirstTransactionInfo(txB);
         if (infoT.kind == "transfer" and infoT.from != ignore_wallet and infoT.to == Principal.fromText("ghdhn-riaaa-aaaaa-qh26a-cai") and infoT.amount > 0){
-          var fund = infoT.amount * change_box[0].change_value / 100;
-          if (change_box[0].change_value > 100){
-            let ca = change_box[0].change_value - 100;
-            let cb = 100 - ca;
-            fund := infoT.amount * cb / 100;
-          }else if(change_box[0].change_value < 100){
-            let ca = 100 - change_box[0].change_value;
-            let cb = 100 + ca;
-            fund := infoT.amount * cb / 100;
+          var fund = infoT.amount * change_box[0].change_value / swapq;
+          if (change_box[0].change_value > swapq){
+            let ca = change_box[0].change_value - swapq;
+            let cb = swapq - ca;
+            fund := infoT.amount * cb / swapq;
+          }else if(change_box[0].change_value < swapq){
+            let ca = swapq - change_box[0].change_value;
+            let cb = swapq + ca;
+            fund := infoT.amount * cb / swapq;
           };
           if (fund <= change_box[0].stake_a){
-            let fee = fund * change_box[0].swap_fee / 100;
+            let fee = fund * change_box[0].swap_fee / swapq;
             let toswap = fund - fee;
             try {
               Map.add(noteB, start, "done");
