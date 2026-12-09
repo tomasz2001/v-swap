@@ -51,7 +51,7 @@ persistent actor {
 
     if (target == "ckUSDC"){
       let ?check = Map.get(noteA, Nat.compare, start) else {
-        if(start < ig_line_a){return"for old pay";};
+        if(start < ig_line_a){run := false; return"for old pay";};
         let txA = await Ck.getTransactions(#ckUSDC, start, 1);
         let infoT = Ck.extractFirstTransactionInfo(txA);
         if (infoT.kind == "transfer" and infoT.from != ignore_wallet and infoT.to == Principal.fromText("ghdhn-riaaa-aaaaa-qh26a-cai") and infoT.amount > 0){
@@ -96,7 +96,7 @@ persistent actor {
     };
     if (target == "ckUSDT"){
       let ?check = Map.get(noteB, Nat.compare, start) else {
-        if(start < ig_line_b){return"for old pay";};
+        if(start < ig_line_b){run := false; return"for old pay";};
         let txB = await Ck.getTransactions(#ckUSDT, start, 1);
         let infoT = Ck.extractFirstTransactionInfo(txB);
         if (infoT.kind == "transfer" and infoT.from != ignore_wallet and infoT.to == Principal.fromText("ghdhn-riaaa-aaaaa-qh26a-cai") and infoT.amount > 0){
@@ -134,6 +134,7 @@ persistent actor {
               
               let blockIndex = await Ck.sendTokens(#ckUSDT, infoT.from, infoT.amount);
               Map.add(noteB, start, "refund");
+              run := false; 
               return "not enough fund in swap pool start refund";
               } catch (e) {
                 run := false; // end
