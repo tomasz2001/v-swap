@@ -10,7 +10,7 @@ import Array "mo:core/Array";
 import Ck "ckusdcqckusdt";
 
 persistent actor {
-  var service_mode = false; // service mode for swap pool
+  var service_mode = true; // service mode for swap pool
   var run = false; // run swap pool 
   var ignore_wallet = Principal.fromText("aaaaa-aa"); // ignore wallet for swap pool
 
@@ -21,13 +21,13 @@ persistent actor {
     swap_fee : Nat; // swap fee
   }; // mini swap pool 
   var change_box : [var cube] = [var {
-    stake_a = 1_200_000;
-    stake_b = 800_000;
+    stake_a = 800_000;
+    stake_b = 1_200_000;
     change_value = 100;
     swap_fee = 1;
   }]; // swap pool mempool
   var ig_line_a : Nat = 200; // no included blocks A
-  var ig_line_b : Nat = 300; // no included blocks B
+  var ig_line_b : Nat = 1125054; // no included blocks B
   var noteA = Map.empty<Nat, Text>(); // tranzacion notes A
   var noteB = Map.empty<Nat, Text>(); // tranzacion notes B
   public query func vswap_check() : async ([cube]) {
@@ -114,6 +114,7 @@ persistent actor {
             let fee = fund * change_box[0].swap_fee / 100;
             let toswap = fund - fee;
             try {
+              Map.add(noteB, start, "done");
               let blockIndex = await Ck.sendTokens(#ckUSDC, infoT.from, toswap);
               let updated : cube = {
                 stake_b = change_box[0].stake_b + infoT.amount;
@@ -122,7 +123,6 @@ persistent actor {
                 swap_fee = change_box[0].swap_fee;
               };
               change_box[0] := updated;
-              Map.add(noteA, start, "done");
               run := false; // end
               return "you swap " # Nat.toText(infoT.amount) # " ckUSDT to " # Nat.toText(toswap) # " ckUSDC is done";
             } catch (e) {
@@ -131,8 +131,9 @@ persistent actor {
             };
           }else{
             try {
+              
               let blockIndex = await Ck.sendTokens(#ckUSDT, infoT.from, infoT.amount);
-              Map.add(noteA, start, "refund");
+              Map.add(noteB, start, "refund");
               return "not enough fund in swap pool start refund";
               } catch (e) {
                 run := false; // end
