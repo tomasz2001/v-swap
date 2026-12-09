@@ -21,8 +21,8 @@ persistent actor {
     swap_fee : Nat; // swap fee
   }; // mini swap pool 
   var change_box : [var cube] = [var {
-    stake_a = 1_000_000;
-    stake_b = 1_000_000;
+    stake_a = 1_200_000;
+    stake_b = 800_000;
     change_value = 100;
     swap_fee = 1;
   }]; // swap pool mempool
@@ -86,15 +86,18 @@ persistent actor {
               };
           };
         }else{
+          run := false; 
           return "nice joke bro";
+          
         };
+        run := false; 
         return "im dont know";
       };
     };
     if (target == "ckUSDT"){
-      let check = Map.get(noteB, Nat.compare, start) else {
+      let ?check = Map.get(noteB, Nat.compare, start) else {
         if(start < ig_line_b){return"for old pay";};
-        let txB = await Ck.getTransactions(#ckUSDC, start, 1);
+        let txB = await Ck.getTransactions(#ckUSDT, start, 1);
         let infoT = Ck.extractFirstTransactionInfo(txB);
         if (infoT.kind == "transfer" and infoT.from != ignore_wallet and infoT.to == Principal.fromText("ghdhn-riaaa-aaaaa-qh26a-cai") and infoT.amount > 0){
           var fund = infoT.amount * change_box[0].change_value / 100;
@@ -137,8 +140,10 @@ persistent actor {
               };
           };
         }else{
+          run := false; 
           return "nice joke bro";
         };
+        run := false; 
         return "im dont know";
       };
     };
